@@ -1,9 +1,9 @@
 # -*- mode: python ; coding: utf-8 -*-
 # Build with:  pyinstaller main.spec   (from the activated venv; output in dist/079RaadDownloader/)
 #
-# The Playwright *driver* (node.exe + cli.js) ships inside the bundle; the Chromium browser
-# itself does not. scraper.install_chromium() downloads it to %LOCALAPPDATA%\ms-playwright
-# on first use, which is also where a `playwright install chromium` on the dev machine puts it.
+# The Playwright *driver* (node.exe + cli.js) ships inside the bundle; the Firefox browser
+# itself does not. scraper.install_firefox() downloads it to %LOCALAPPDATA%\ms-playwright
+# on first use, which is also where a `playwright install firefox` on the dev machine puts it.
 import os
 from PyInstaller.utils.hooks import collect_data_files, collect_all
 

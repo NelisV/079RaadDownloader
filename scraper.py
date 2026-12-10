@@ -2,7 +2,7 @@
 
 The CompanyWebcast player embedded on ``*.bestuurlijkeinformatie.nl`` requests a signed
 ``sdk-ssl.m3u8`` (CloudFront Policy/Signature in the query string) the moment its
-"Start now" button is pressed. We load the page in headless Chromium, press that button
+"Start now" button is pressed. We load the page in headless Firefox, press that button
 and listen passively for the request. The signature is short-lived, so callers should
 download immediately.
 """
@@ -45,7 +45,7 @@ def _browsers_path_for_frozen_build():
             os.environ["PLAYWRIGHT_BROWSERS_PATH"] = os.path.join(local_appdata, "ms-playwright")
 
 
-def install_chromium(log: Callable[[str], None] = print) -> None:
+def install_firefox(log: Callable[[str], None] = print) -> None:
     """Run Playwright's own installer through the bundled Node driver.
 
     This works both from source and from the frozen exe (where ``python -m playwright``
@@ -53,8 +53,8 @@ def install_chromium(log: Callable[[str], None] = print) -> None:
     """
     from playwright._impl._driver import compute_driver_executable, get_driver_env
 
-    log("Chromium for Playwright is not installed yet; downloading it (one-time, ~150 MB)...")
-    cmd = [*compute_driver_executable(), "install", "chromium"]
+    log("Firefox for Playwright is not installed yet; downloading it (one-time, ~100 MB)...")
+    cmd = [*compute_driver_executable(), "install", "firefox"]
     result = subprocess.run(
         cmd,
         env=get_driver_env(),
@@ -64,7 +64,7 @@ def install_chromium(log: Callable[[str], None] = print) -> None:
     )
     if result.returncode != 0:
         raise ScrapeError(
-            "Could not install the Playwright Chromium browser.\n"
+            "Could not install the Playwright Firefox browser.\n"
             + (result.stderr or result.stdout).strip()[-800:]
         )
 
@@ -99,11 +99,11 @@ def get_m3u8_url(
             found.set()
 
     with sync_playwright() as p:
-        if not os.path.exists(p.chromium.executable_path):
-            install_chromium(log)
+        if not os.path.exists(p.firefox.executable_path):
+            install_firefox(log)
 
         log("Launching headless browser...")
-        browser = p.chromium.launch(headless=headless, args=["--disable-blink-features=AutomationControlled"])
+        browser = p.firefox.launch(headless=headless)
         try:
             # Tall viewport: the player only starts loading its stream once it is on screen.
             context = browser.new_context(user_agent=USER_AGENT, viewport={"width": 1280, "height": 2000})

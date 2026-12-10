@@ -21,7 +21,7 @@ about half a minute on a fast connection.
 ```
 python -m venv venv
 venv\Scripts\pip install -r requirements-dev.txt
-venv\Scripts\python -m playwright install chromium
+venv\Scripts\python -m playwright install firefox
 venv\Scripts\python -m pytest
 venv\Scripts\python main.py
 ```

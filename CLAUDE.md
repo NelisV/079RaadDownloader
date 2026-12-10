@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 A small Windows tool (CustomTkinter GUI, same file doubles as a CLI) that downloads a clip
 from a Zoetermeer municipal council (gemeenteraad) meeting video hosted on iBabs /
-CompanyWebcast. Given an iBabs agenda URL it drives headless Chromium via Playwright to
+CompanyWebcast. Given an iBabs agenda URL it drives headless Firefox via Playwright to
 intercept the signed HLS playlist URL, then downloads the segments in parallel and
 remuxes them through FFmpeg into an MP4.
 
@@ -21,7 +21,7 @@ Prefix with `venv\Scripts\` or activate the venv first (`venv\Scripts\activate`)
 # Fresh setup
 python -m venv venv
 venv\Scripts\pip install -r requirements-dev.txt
-venv\Scripts\python -m playwright install chromium
+venv\Scripts\python -m playwright install firefox
 
 # Tests (pure unit tests, no network)
 venv\Scripts\python -m pytest
@@ -53,14 +53,14 @@ against a live agenda page. Signed playlist URLs expire (CloudFront `Policy` has
 
 Three modules, one pipeline: `scraper.get_m3u8_url` -> `hls.HLSDownloader` -> MP4.
 
-**`scraper.py`** loads the agenda page in headless Chromium (browser-like user agent, the
+**`scraper.py`** loads the agenda page in headless Firefox (browser-like user agent, the
 CompanyWebcast player refuses to start otherwise), listens passively with
 `page.on("request")` for the first URL containing `.m3u8`, keeps the `.cwc` player
 scrolled into view and clicks the player's **"Start now"** button inside its iframe. The
 player only requests the playlist in response to that click, so the click must land in
 a *child* frame: the iBabs page's own search button has an accessible name that also
 matches "start", which is why `_click_start` skips `page.frames[0]`. Whole run is 5-7 s.
-A `.m3u8` URL passed in is returned unchanged. If Chromium is missing it is installed
+A `.m3u8` URL passed in is returned unchanged. If Firefox is missing it is installed
 through the bundled Node driver (works from the frozen exe too, where
 `python -m playwright` does not exist). Set `RAAD_DEBUG=1` to log every request URL,
 scroll and click to stderr.
@@ -95,7 +95,7 @@ the default `curl` user agent but accepts browsers and FFmpeg's `Lavf`.
 
 - `main.spec` is tracked (the `*.spec` gitignore line is commented out). It uses
   `collect_all` for customtkinter, playwright and imageio_ffmpeg so the Playwright
-  driver and the FFmpeg binary ship in the bundle. Chromium does not; first run
+  driver and the FFmpeg binary ship in the bundle. Firefox does not; first run
   downloads it to `%LOCALAPPDATA%\ms-playwright`.
 - `console=True` on purpose: the exe is also the CLI.
 - Python 3.14.7 ships Tcl/Tk 9 with its library embedded in the DLLs (zipfs). PyInstaller

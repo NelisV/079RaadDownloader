@@ -29,10 +29,7 @@ from requests.adapters import HTTPAdapter
 
 # CloudFront in front of sdk.companywebcast.com rejects curl's user agent but accepts
 # browsers and FFmpeg's default; we always identify as a normal desktop browser.
-USER_AGENT = (
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-    "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
-)
+USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
 
 DEFAULT_WORKERS = 16
 SEGMENT_RETRIES = 6
@@ -494,12 +491,20 @@ class HLSDownloader:
                     data = fut.result()  # raises DownloadError / DownloadCancelled from the worker
                     self._check_cancel()
 
-                    if seg.map_uri and seg.map_uri != written_map:
-                        stdin.write(maps[seg.map_uri])
-                        written_map = seg.map_uri
                     try:
+                        if seg.map_uri and seg.map_uri != written_map:
+                            stdin.write(maps[seg.map_uri])
+                            written_map = seg.map_uri
                         stdin.write(data)
                     except (BrokenPipeError, OSError) as e:
+                        # With -t, FFmpeg exits by itself once the clip is complete, which
+                        # can be before the last overlapping segment(s) are written (audio
+                        # and video timestamps are not aligned to segment boundaries).
+                        # A clean exit means the output is finished, not that it failed.
+                        if clip_duration is not None and self._ffmpeg_exited_cleanly():
+                            for f in futures.values():
+                                f.cancel()
+                            break
                         raise DownloadError(f"FFmpeg stopped accepting data: {e}")
 
                     # progress bookkeeping
@@ -592,6 +597,16 @@ class HLSDownloader:
                 self._ffmpeg_stderr.append(line)
                 if len(self._ffmpeg_stderr) > 50:
                     del self._ffmpeg_stderr[0]
+
+    def _ffmpeg_exited_cleanly(self) -> bool:
+        proc = self._proc
+        if proc is None:
+            return False
+        try:
+            # the pipe closes just before the process is gone; faststart may still be running
+            return proc.wait(timeout=600) == 0
+        except subprocess.TimeoutExpired:
+            return False
 
     def _finish_ffmpeg(self, graceful: bool):
         proc = self._proc
